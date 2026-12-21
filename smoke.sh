@@ -49,6 +49,9 @@ adb exec-out screencap -p > shot4-typed.png
 dump ui-typed.xml
 if grep -q "smoke1234" ui-typed.xml; then echo "TEXT_OK"; else echo "TEXT_NOT_VISIBLE"; fi
 
+# الرجوع: أول ضغطة بتقفل الكيبورد، والتانية بتخرج من المحرر للرئيسية
+adb shell input keyevent 4
+sleep 2
 adb shell input keyevent 4
 sleep 4
 adb exec-out screencap -p > shot5-back-home.png

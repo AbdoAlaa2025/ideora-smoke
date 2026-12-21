@@ -59,7 +59,7 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   # عنوان: نضغط على حقل العنوان ونكتب — عشان لقطة النص الطويل تبان بعنوانها
   WS=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); WW=${WS%x*}; HH=${WS#*x}
   adb shell input tap $((WW/2)) $((HH*13/100)); sleep 1
-  adb shell input text "Test_title"; sleep 1
+  adb shell input text Quarterly_planning_report_for_the_mobile_team_and_the_plan; sleep 1
   adb shell input tap $((WW/2)) $((HH*35/100)); sleep 1
   if ! tap_any "ui-$TAG-1-editor.xml" "اكتب هنا… استخدم # للعناوين و- للقوائم"; then
     WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
@@ -89,6 +89,8 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   adb exec-out screencap -p > "shot-$TAG-5-longtext.png"
   dump "ui-$TAG-4-longtext.xml"
   if grep -q "line3" "ui-$TAG-4-longtext.xml"; then echo "  LONG_TEXT_OK"; else fail "LONG_TEXT_NOT_VISIBLE"; fi
+  # العنوان الطويل لازم يبان كامل جوه الكارت (مش بيتقصّ عند حد سطور)
+  if grep -q "Quarterly_planning_report" "ui-$TAG-4-longtext.xml"; then echo "  LONG_TITLE_VISIBLE"; else fail "LONG_TITLE_MISSING"; fi
 
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"

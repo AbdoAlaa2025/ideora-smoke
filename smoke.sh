@@ -49,16 +49,13 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   sleep 5
   adb exec-out screencap -p > "shot-$TAG-2-editor.png"
   dump "ui-$TAG-1-editor.xml"
-  # الـplaceholder لازم يبقى جوه الكارت بهامش 8dp على الأقل من الحد العلوي — كان بيتقصّ فوق الحد
+  # حقول الكتابة لازم تبقى جوه الكارت بهامش 8dp من فوق — العنوان كان بيتقصّ فوق الحد
   DENS=$(adb shell wm density | tr -d '\r' | grep -oE '[0-9]+' | tail -1)
-  for ph in "العنوان" "اكتب هنا… استخدم # للعناوين و- للقوائم"; do
-    if python3 inside.py "ui-$TAG-1-editor.xml" "$ph" "${DENS:-420}"; then
-      echo "  PLACEHOLDER_INSIDE"
-    else
-      fail "PLACEHOLDER_OUTSIDE ($ph)"
-    fi
-  done
-  # نضغط على حقل النص نفسه: الأول بمطابقة نص الـplaceholder كامل، وبعدها إحداثيات من مقاس الشاشة
+  if python3 inside.py "ui-$TAG-1-editor.xml" "${DENS:-420}"; then
+    echo "  PLACEHOLDER_INSIDE"
+  else
+    fail "PLACEHOLDER_OUTSIDE"
+  fi
   if ! tap_any "ui-$TAG-1-editor.xml" "اكتب هنا… استخدم # للعناوين و- للقوائم"; then
     WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
     W=${WSIZE%x*}; H=${WSIZE#*x}

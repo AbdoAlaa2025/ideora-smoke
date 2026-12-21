@@ -56,6 +56,11 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   else
     fail "PLACEHOLDER_OUTSIDE"
   fi
+  # عنوان: نضغط على حقل العنوان ونكتب — عشان لقطة النص الطويل تبان بعنوانها
+  WS=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); WW=${WS%x*}; HH=${WS#*x}
+  adb shell input tap $((WW/2)) $((HH*13/100)); sleep 1
+  adb shell input text "Test_title"; sleep 1
+  adb shell input tap $((WW/2)) $((HH*35/100)); sleep 1
   if ! tap_any "ui-$TAG-1-editor.xml" "اكتب هنا… استخدم # للعناوين و- للقوائم"; then
     WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
     W=${WSIZE%x*}; H=${WSIZE#*x}
@@ -79,11 +84,11 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   fi
 
   # نص طويل (٣ سطور وأكتر) + العنوان — لقطة لازم تبان كاملة من غير قصّ
-  adb shell input keyevent 66; adb shell input text "second line"; adb shell input keyevent 66; adb shell input text "third line here"
+  adb shell input keyevent 66; adb shell input text line2; adb shell input keyevent 66; adb shell input text line3
   sleep 3
   adb exec-out screencap -p > "shot-$TAG-5-longtext.png"
   dump "ui-$TAG-4-longtext.xml"
-  if grep -q "third line here" "ui-$TAG-4-longtext.xml"; then echo "  LONG_TEXT_OK"; else fail "LONG_TEXT_NOT_VISIBLE"; fi
+  if grep -q "line3" "ui-$TAG-4-longtext.xml"; then echo "  LONG_TEXT_OK"; else fail "LONG_TEXT_NOT_VISIBLE"; fi
 
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"

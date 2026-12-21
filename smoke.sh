@@ -65,6 +65,12 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   if grep -q "كلمة" "ui-$TAG-2-typed.xml"; then echo "  COUNTER_PRESENT"; else fail "COUNTER_MISSING"; fi
   # الـplaceholder لازم يختفي أول ما يبقى فيه نص
   if grep -q "اكتب هنا" "ui-$TAG-2-typed.xml"; then fail "PLACEHOLDER_STILL_VISIBLE"; else echo "  PLACEHOLDER_HIDDEN"; fi
+  # ممنوع أي نص شبح (placeholder) يفضل ظاهر مع نص المستخدم — عنوان أو نص
+  if grep -qE 'text="[^"]*(العنوان|اكتب هنا)[^"]*"' "ui-$TAG-2-typed.xml"; then
+    fail "GHOST_TEXT_VISIBLE"
+  else
+    echo "  NO_GHOST_TEXT"
+  fi
 
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"

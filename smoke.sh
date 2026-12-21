@@ -49,7 +49,11 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   sleep 5
   adb exec-out screencap -p > "shot-$TAG-2-editor.png"
   dump "ui-$TAG-1-editor.xml"
-  tap_any "ui-$TAG-1-editor.xml" "اكتب هنا" "اكتب الفكرة قبل ما تنساها" "اكتب..." "العنوان" || true
+  # نضغط على حقل النص نفسه بإحداثيات من مقاس الشاشة — المطابقة بالنص بتلقط «العنوان» على المقاس الصغير
+  WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
+  W=${WSIZE%x*}; H=${WSIZE#*x}
+  adb shell input tap $((W/2)) $((H*35/100))
+  sleep 2
   adb shell input text "smoke1234"
   sleep 3
   adb exec-out screencap -p > "shot-$TAG-3-typed.png"

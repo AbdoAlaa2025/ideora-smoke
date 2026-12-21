@@ -49,12 +49,14 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   sleep 5
   adb exec-out screencap -p > "shot-$TAG-2-editor.png"
   dump "ui-$TAG-1-editor.xml"
-  tap_any "ui-$TAG-1-editor.xml" "اكتب الفكرة قبل ما تنساها" "العنوان" "اكتب..." || true
+  tap_any "ui-$TAG-1-editor.xml" "اكتب هنا" "اكتب الفكرة قبل ما تنساها" "اكتب..." "العنوان" || true
   adb shell input text "smoke1234"
   sleep 3
   adb exec-out screencap -p > "shot-$TAG-3-typed.png"
   dump "ui-$TAG-2-typed.xml"
   if grep -q "smoke1234" "ui-$TAG-2-typed.xml"; then echo "  TEXT_OK"; else fail "TEXT_NOT_VISIBLE"; fi
+  # عدّاد الكلمات إجباري طول ما فيه نص — كان بيختفي على المقاس الصغير
+  if grep -q "كلمة" "ui-$TAG-2-typed.xml"; then echo "  COUNTER_PRESENT"; else fail "COUNTER_MISSING"; fi
 
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"

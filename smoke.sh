@@ -49,10 +49,12 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   sleep 5
   adb exec-out screencap -p > "shot-$TAG-2-editor.png"
   dump "ui-$TAG-1-editor.xml"
-  # نضغط على حقل النص نفسه بإحداثيات من مقاس الشاشة — المطابقة بالنص بتلقط «العنوان» على المقاس الصغير
-  WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
-  W=${WSIZE%x*}; H=${WSIZE#*x}
-  adb shell input tap $((W/2)) $((H*35/100))
+  # نضغط على حقل النص نفسه: الأول بمطابقة نص الـplaceholder كامل، وبعدها إحداثيات من مقاس الشاشة
+  if ! tap_any "ui-$TAG-1-editor.xml" "اكتب هنا… استخدم # للعناوين و- للقوائم"; then
+    WSIZE=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1)
+    W=${WSIZE%x*}; H=${WSIZE#*x}
+    adb shell input tap $((W/2)) $((H*35/100))
+  fi
   sleep 2
   adb shell input text "smoke1234"
   sleep 3
@@ -61,6 +63,8 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   if grep -q "smoke1234" "ui-$TAG-2-typed.xml"; then echo "  TEXT_OK"; else fail "TEXT_NOT_VISIBLE"; fi
   # عدّاد الكلمات إجباري طول ما فيه نص — كان بيختفي على المقاس الصغير
   if grep -q "كلمة" "ui-$TAG-2-typed.xml"; then echo "  COUNTER_PRESENT"; else fail "COUNTER_MISSING"; fi
+  # الـplaceholder لازم يختفي أول ما يبقى فيه نص
+  if grep -q "اكتب هنا" "ui-$TAG-2-typed.xml"; then fail "PLACEHOLDER_STILL_VISIBLE"; else echo "  PLACEHOLDER_HIDDEN"; fi
 
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"

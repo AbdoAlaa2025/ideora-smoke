@@ -1,0 +1,78 @@
+name: smoke
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the APK
+        run: |
+          if [ -f ideora-smoke.apk ]; then echo "apk in repo"; else
+            gh release download smoke --repo "${{ github.repository }}" --pattern '*.apk' --dir . --clobber
+          fi
+          ls -l *.apk
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke test on a real Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -e
+            PKG=com.aladdinadv.ideora.debug
+            adb install -r ideora-smoke.apk
+            adb shell am start -W -n $PKG/com.aladdinadv.ideora.MainActivity
+            ok=0
+            for i in $(seq 1 30); do
+              F=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+              echo "focus[$i]: $F"
+              if echo "$F" | grep -q "$PKG"; then ok=1; break; fi
+              sleep 2
+            done
+            if [ "$ok" != 1 ]; then echo "FOCUS_FAIL"; adb logcat -d -t 300 | tail -100; exit 1; fi
+            echo "FOCUS_OK"
+            sleep 5
+            adb exec-out screencap -p > shot1-home.png
+
+            # فتح ملاحظة وكتابة نص من مسار المشاركة الحقيقي (ACTION_SEND) — نفس اللي المستخدم بيعمله
+            adb shell am start -a android.intent.action.SEND -t text/plain \
+              --es android.intent.extra.TEXT "smoke 1234" -n $PKG/com.aladdinadv.ideora.MainActivity
+            sleep 6
+            adb exec-out screencap -p > shot2-note.png
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb shell cat /sdcard/ui.xml > ui-note.xml || true
+            if ! grep -q "smoke 1234" ui-note.xml; then echo "TEXT_NOT_VISIBLE"; else echo "TEXT_OK"; fi
+
+            adb shell input keyevent 4
+            sleep 3
+            adb exec-out screencap -p > shot3-back.png
+
+            # التطبيق لسه في المقدمة بعد الرجوع؟
+            F2=$(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus || true)
+            echo "after-back: $F2"
+            if ! echo "$F2" | grep -q "$PKG"; then echo "APP_LEFT_FOREGROUND"; exit 1; fi
+            echo "SMOKE_PASS"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: |
+            shot*.png
+            ui-note.xml

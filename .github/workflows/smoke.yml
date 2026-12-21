@@ -6,15 +6,19 @@ on:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: hd
+            script: "bash smoke.sh hd"
+          - name: eco
+            script: "adb shell wm size 720x1600; adb shell wm density 320; bash smoke.sh eco"
     steps:
       - uses: actions/checkout@v4
 
       - name: Get the APK
-        run: |
-          if [ -f ideora-smoke.apk ]; then echo "apk in repo"; else
-            gh release download smoke --repo "${{ github.repository }}" --pattern '*.apk' --dir . --clobber
-          fi
-          ls -l *.apk
+        run: gh release download smoke --repo "${{ github.repository }}" --pattern '*.apk' --dir . --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -24,21 +28,22 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Smoke test on a real Android emulator
+      - name: Smoke test (${{ matrix.name }})
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
           target: default
           arch: x86_64
+          profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
-          script: bash smoke.sh
+          script: ${{ matrix.script }}
 
-      - name: Upload screenshots
+      - name: Upload screenshots (${{ matrix.name }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-screenshots
+          name: smoke-${{ matrix.name }}
           path: |
-            shot*.png
-            ui*.xml
+            shot-*.png
+            ui-*.xml

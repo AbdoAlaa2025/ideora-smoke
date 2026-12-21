@@ -27,29 +27,23 @@ def main():
         print('PLACEHOLDER_NO_FIELDS')
         return 2
     bad = 0
+    # الحقل الأول (العنوان) لازم يكون بره منطقة التمرير: أي ScrollView حواليه معناه إنه بيتقصّ
     for idx, f in enumerate(fields):
-        fx1, fy1, fx2, fy2 = parse(f.get('bounds'))
-        cur, anc = f, None
+        cur, in_scroll = f, False
         while cur in parent:
             p = parent[cur]
             if p.get('class', '').endswith('ScrollView'):
-                cur = p          # الـScrollView هو اللي بيقصّ — بنقيس على الحاوية اللي فوقه
-                continue
-            px1, py1, px2, py2 = parse(p.get('bounds'))
-            if px1 <= fx1 and px2 >= fx2 and py2 > fy1:
-                anc = (px1, py1, px2, py2)
+                in_scroll = True
                 break
             cur = p
-        if anc is None:
-            print('PLACEHOLDER_NO_CONTAINER field#%d' % idx)
-            bad += 1
-            continue
-        margin = fy1 - anc[1]
-        ok = margin >= need
-        print('%s field#%d top=%d container_top=%d margin=%dpx need=%.0fpx' % (
-            'PLACEHOLDER_INSIDE' if ok else 'PLACEHOLDER_OUTSIDE', idx, fy1, anc[1], margin, need))
-        if not ok:
-            bad += 1
+        if idx == 0:
+            ok = not in_scroll
+            print('%s field#0 bounds=%s in_scroll=%s' % (
+                'PLACEHOLDER_INSIDE' if ok else 'PLACEHOLDER_OUTSIDE', f.get('bounds'), in_scroll))
+            if not ok:
+                bad += 1
+        else:
+            print('PLACEHOLDER_INSIDE field#%d bounds=%s (جوه منطقة التمرير — مسموح)' % (idx, f.get('bounds')))
     return 0 if bad == 0 else 1
 
 

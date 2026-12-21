@@ -81,6 +81,13 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
     echo "  NO_GHOST_TEXT"
   fi
 
+  # نص طويل (٣ سطور وأكتر) + العنوان — لقطة لازم تبان كاملة من غير قصّ
+  adb shell input keyevent 66; adb shell input text "second line"; adb shell input keyevent 66; adb shell input text "third line here"
+  sleep 3
+  adb exec-out screencap -p > "shot-$TAG-5-longtext.png"
+  dump "ui-$TAG-4-longtext.xml"
+  if grep -q "third line here" "ui-$TAG-4-longtext.xml"; then echo "  LONG_TEXT_OK"; else fail "LONG_TEXT_NOT_VISIBLE"; fi
+
   adb shell input keyevent 4; sleep 2; adb shell input keyevent 4; sleep 4
   adb exec-out screencap -p > "shot-$TAG-4-home.png"
   dump "ui-$TAG-3-home.xml"

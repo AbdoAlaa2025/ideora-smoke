@@ -41,4 +41,4 @@ jobs:
           name: smoke-screenshots
           path: |
             shot*.png
-            ui-note.xml
+            ui*.xml

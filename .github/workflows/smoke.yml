@@ -78,7 +78,8 @@ jobs:
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
             adb shell am instrument -w -e class com.aladdinadv.ideora.ArabicTitleUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
-            adb pull /sdcard/Android/data/com.aladdinadv.ideora.debug/files/arabic-long-title.png . || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/arabic-long-title.png > arabic-long-title.png || true
+            ls -la arabic-long-title.png || true
 
       - name: Upload screenshot
         if: always()

@@ -27,6 +27,17 @@ for f in search-save search-back search-notitle search-save-back; do
   fi
 done
 
+echo "===== DB (ملاحظات مقابل أي جدول بحث) ====="
+DB=$(adb shell run-as "$PKG" ls databases 2>/dev/null | tr -d '\r' | grep -m1 '\.db$')
+echo "db_file=${DB:-none}"
+if [ -n "$DB" ]; then
+  adb shell run-as "$PKG" sqlite3 "databases/$DB" ".tables" 2>&1 | tr -d '\r'
+  adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT 'notes_total=' || count(*) FROM notes" 2>&1 | tr -d '\r'
+  adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT 'notes_active=' || count(*) FROM notes WHERE isTrashed = 0 AND isSecure = 0" 2>&1 | tr -d '\r'
+  adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT 'fts_tables=' || ifnull(group_concat(name), 'none') FROM sqlite_master WHERE type='table' AND name LIKE '%fts%'" 2>&1 | tr -d '\r'
+  adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT 'newest=' || title FROM notes ORDER BY createdAt DESC LIMIT 2" 2>&1 | tr -d '\r'
+fi
+
 echo "===== TREE (لو موجودة) ====="
 for f in search-save-tree search-back-tree; do
   OUT=$(adb shell run-as "$PKG" cat "files/$f.txt" 2>/dev/null | tr -d '\r' | head -c 1200)

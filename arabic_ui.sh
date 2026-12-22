@@ -31,7 +31,8 @@ adb shell input keyevent 4; sleep 2
 # كل شاشة: أرقام بس (RTL مش مقيس هنا — بيتقاس على الدرج)
 # ملاحظة: أي شاشة مش بتتفتح = FAIL، مش SKIP. الفحص اللي بيعدّي وهو مش شايف حاجة أسوأ من مفيش فحص.
 for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "المهام" "التذكيرات" "التقويم" "البحث" "التركيز" "المراجعة" "التصنيفات" "الإحصاءات" "الأرشيف" "الخزنة المشفرة"; do
-  adb shell input keyevent 4; sleep 1
+  # نرجّع التطبيق للمقدمة بدل زرار الرجوع (الرجوع من الرئيسية بيقفل التطبيق)
+  adb shell am start -n "$ACT" > /dev/null 2>&1; sleep 2
   dump "aui-$TAG-cur.xml"
   tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 3
   dump "aui-$TAG-drawer2.xml"

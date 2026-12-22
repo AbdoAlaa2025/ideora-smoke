@@ -31,11 +31,11 @@ echo "===== DB ====="
 DB=$(adb shell run-as "$PKG" ls databases 2>/dev/null | tr -d '\r' | grep -m1 '\.db$')
 echo "db_file=${DB:-none}"
 if [ -n "$DB" ]; then
-  echo "tables:"; adb shell run-as "$PKG" sqlite3 "databases/$DB" ".tables" 2>&1 | tr -d '\r'
-  echo -n "notes_total="; adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT count(*) FROM notes" 2>&1 | tr -d '\r'
-  echo -n "notes_active="; adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT count(*) FROM notes WHERE isTrashed=0 AND isSecure=0" 2>&1 | tr -d '\r'
-  echo -n "fts_tables="; adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT ifnull(group_concat(name),'none') FROM sqlite_master WHERE type='table' AND name LIKE '%fts%'" 2>&1 | tr -d '\r'
-  echo "newest_titles:"; adb shell run-as "$PKG" sqlite3 "databases/$DB" "SELECT title FROM notes ORDER BY createdAt DESC LIMIT 3" 2>&1 | tr -d '\r'
+  echo "tables:"; adb shell "run-as $PKG sqlite3 databases/$DB '.tables'" 2>&1 | tr -d '\r'
+  echo -n "notes_total="; adb shell "run-as $PKG sqlite3 databases/$DB 'SELECT count(id) FROM notes'" 2>&1 | tr -d '\r'
+  echo -n "notes_active="; adb shell "run-as $PKG sqlite3 databases/$DB 'SELECT count(id) FROM notes WHERE isTrashed=0 AND isSecure=0'" 2>&1 | tr -d '\r'
+  echo -n "fts_tables="; adb shell "run-as $PKG sqlite3 databases/$DB \"SELECT ifnull(group_concat(name),'none') FROM sqlite_master WHERE type='table' AND name LIKE '%fts%'\"" 2>&1 | tr -d '\r'
+  echo "newest_titles:"; adb shell "run-as $PKG sqlite3 databases/$DB 'SELECT title FROM notes ORDER BY createdAt DESC LIMIT 3'" 2>&1 | tr -d '\r'
 fi
 
 echo "===== TREE (لو موجودة) ====="

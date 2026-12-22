@@ -49,6 +49,9 @@ adb exec-out screencap -p > "shot-$TAG-1-home.png"
 
 dump "ui-$TAG-0.xml"
 for i in 1 2 3; do tap_any "ui-$TAG-0.xml" "تخطي" "التالي" || break; sleep 2; dump "ui-$TAG-0.xml"; done
+# ديالوج التحديث حالة أول تشغيل مشروعة — بس نصه لازم يتفحص ويتقفل، والفحوص اللي بعده ما تتخطّاش
+if bash update_dialog.sh "ui-$TAG-0.xml"; then :; else FAILED=1; fi
+dump "ui-$TAG-0.xml"
 
 if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; then
   sleep 5

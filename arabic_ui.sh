@@ -52,6 +52,9 @@ for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "الم
   adb shell am start -W -n "$ACT" > /dev/null 2>&1
   sleep 4
   dump "aui-$TAG-cur.xml"
+  # ديالوج التحديث ممكن يطلع بعد كل start — نصه يتفحص ويتقفل قبل أي تنقل
+  if bash update_dialog.sh "aui-$TAG-cur.xml"; then :; else fail "UPDATE_DIALOG_BAD ($S)"; fi
+  dump "aui-$TAG-cur.xml"
   tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 3
   dump "aui-$TAG-drawer2.xml"
   if ! grep -q "الرئيسية" "aui-$TAG-drawer2.xml"; then

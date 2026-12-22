@@ -59,8 +59,12 @@ if tap_any "ui-$TAG-0.xml" "＋ ملاحظة" "ملاحظة جديدة" "＋"; t
   # عنوان: نضغط على حقل العنوان ونكتب — عشان لقطة النص الطويل تبان بعنوانها
   WS=$(adb shell wm size | tr -d "\r" | grep -oE "[0-9]+x[0-9]+" | tail -1); WW=${WS%x*}; HH=${WS#*x}
   adb shell input tap $((WW/2)) $((HH*13/100)); sleep 1
-  AR="تقرير%sالاجتماع%sالأسبوعي%sمع%sفريق%sالتطوير%sعن%sخطة%sالربع%sالأول%sوالثاني"
-  adb shell input text "$AR" > /dev/null 2>&1 || true; sleep 2
+  AR="تقرير الاجتماع الأسبوعي مع فريق التطوير عن خطة الربع الأول والميزانية المقترحة"
+  # adb input text مش بيكتب عربي — بنلصق من الحافظة (cmd clipboard موجود من أندرويد 12، وبنحاول بأكتر من طريقة)
+  adb shell cmd clipboard set-text "$AR" > /dev/null 2>&1 || true
+  sleep 1
+  adb shell input keyevent 279 > /dev/null 2>&1 || true   # KEYCODE_PASTE
+  sleep 2
   dump "ui-$TAG-5-title.xml"
   if grep -q "تقرير" "ui-$TAG-5-title.xml"; then
     echo "  TITLE_ARABIC_OK"

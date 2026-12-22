@@ -38,8 +38,13 @@ echo "  JOBS_STARTED=${RAN:-0}"
 echo "--- ٤) تصنيف الـjobs (تحديث / نسخة احتياطية) ---"
 python3 wm_jobs.py "$PKG" || RC=1
 
+echo "--- ٤ب) قاعدة WorkManager نفسها ---"
+adb shell "run-as $PKG ls -l databases/" 2>&1 | head -8
+echo "  sqlite3 على الجهاز: $(adb shell which sqlite3 2>&1 | tr -d '\r')"
+adb shell "run-as $PKG sqlite3 databases/androidx.work.workdb \"select worker_class_name, state, interval_duration from WorkSpec\"" 2>&1 | head -10
+
 echo "--- ٥) اللوج ---"
-adb logcat -d -t 500 | grep -iE "workmanager|alread|initial" | tail -5
+adb logcat -d | grep -iE "IdeoraApp|WM-|workmanager|جدولة" | tail -20
 
 if [ "$RC" = 0 ]; then echo "WORKMANAGER_PASS"; else echo "WORKMANAGER_FAIL"; fi
 exit $RC

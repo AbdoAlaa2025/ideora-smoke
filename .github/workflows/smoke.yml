@@ -229,7 +229,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Arabic search timing
+      - name: Arabic search diagnostics
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -241,19 +241,17 @@ jobs:
           script: |
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
-            adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
-            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-save.txt > search-perf-save.txt || true
-            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-back.txt > search-perf-back.txt || true
-            for f in search-save.txt search-back.txt search-c-home.txt search-a-home.txt search-b-home.txt search-save-tree.txt search-back-tree.txt; do
+            adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner || true
+            echo "== files in app filesDir =="
+            adb shell run-as com.aladdinadv.ideora.debug ls files
+            for f in $(adb shell run-as com.aladdinadv.ideora.debug ls files | tr -d '\r'); do
               adb exec-out run-as com.aladdinadv.ideora.debug cat "files/$f" > "$f" 2>/dev/null || true
             done
-            for f in search-*.txt; do echo "--- $f"; cat "$f"; done
-            cat search-perf-save.txt search-perf-back.txt || true
+            for f in search-*; do echo "--- $f"; cat "$f"; done
 
-      - name: Upload result
+      - name: Upload results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: search-perf
-          path: |
-            search-*.txt
+          path: search-*

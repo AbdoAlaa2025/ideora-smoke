@@ -241,7 +241,29 @@ jobs:
           script: |
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
-            adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner || true
+            PKG=com.aladdinadv.ideora.debug
+            set +e
+            adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner > instr.txt 2>&1
+            RC=$?
+            cat instr.txt
+            echo "===== DIAGNOSTICS ====="
+            MISSING=""
+            for f in search-save search-back search-notitle; do
+              echo "--- $f ---"
+              OUT=$(adb shell run-as $PKG cat files/$f.txt 2>/dev/null)
+              if [ -z "$OUT" ]; then echo "MISSING $f"; MISSING="$MISSING $f"; else echo "$OUT"; fi
+            done
+            echo "===== RESULT ====="
+            for pair in "search-save:CASE=save:DB_BEFORE=" "search-back:CASE=back:DB_BEFORE=" "search-notitle:CASE=notitle:REQUIRES_TITLE="; do
+              f=${pair%%:*}; rest=${pair#*:}; k1=${rest%%:*}; k2=${rest#*:}
+              OUT=$(adb shell run-as $PKG cat files/$f.txt 2>/dev/null)
+              case "$OUT" in *"$k1"*) ;; *) echo "HARNESS_FAILED: $f ناقص $k1"; MISSING="$MISSING $f:$k1";; esac
+              case "$OUT" in *"$k2"*) ;; *) echo "HARNESS_FAILED: $f ناقص $k2"; MISSING="$MISSING $f:$k2";; esac
+            done
+            if [ -n "$MISSING" ]; then echo "RESULT: HARNESS_FAILED ($MISSING)"; exit 1; fi
+            if grep -q "HARNESS_FAILED" instr.txt; then echo "RESULT: HARNESS_FAILED (من الاختبار)"; exit 1; fi
+            if [ "$RC" -ne 0 ] || grep -q "FAILURES!!!" instr.txt; then echo "RESULT: APP_FAILED"; grep -A3 "^There was 1 failure" instr.txt; exit 1; fi
+            echo "RESULT: PASS"
 
       - name: Upload results
         if: always()

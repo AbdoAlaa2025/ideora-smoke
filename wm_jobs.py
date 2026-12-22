@@ -42,9 +42,10 @@ backup = [j for j in jobs if j['battery_not_low']]
 print(f'  JOBS_TOTAL={len(jobs)} UPDATE_JOBS={len(update)} BACKUP_JOBS={len(backup)}')
 rc = 0
 if not update:
-    print('  FAIL: UPDATE_JOB_MISSING (مفيش job تحديث بشبكة — إشعارات التحديث مش مجدولة)')
-    rc = 1
+    # مش بوابة: الشغل الدوري اللي نفّذ للتو بيختفي من dumpsys لحد ما يتعاد جدولته.
+    # البوابة الحقيقية هي UPDATE_CHECK_RAN في workmanager.sh (الـworker اشتغل فعلًا).
+    print('  NOTE: مفيش job تحديث معلّق في اللحظة دي — طبيعي لو الـworker نفّذ للتو')
 if not backup:
     print('  WARN: BACKUP_JOB_MISSING')
-print('WM_JOBS_OK' if rc == 0 else 'WM_JOBS_FAIL')
+print('WM_JOBS_INFO')
 sys.exit(rc)

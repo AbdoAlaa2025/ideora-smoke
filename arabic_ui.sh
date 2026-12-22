@@ -35,7 +35,6 @@ for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "الم
   adb shell am force-stop $PKG > /dev/null 2>&1
   adb shell am start -W -n "$ACT" > /dev/null 2>&1
   sleep 4
-  for i in 1 2 3; do tap_desc "aui-$TAG-cur.xml" "تخطي"; sleep 1; done
   dump "aui-$TAG-cur.xml"
   tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 3
   dump "aui-$TAG-drawer2.xml"

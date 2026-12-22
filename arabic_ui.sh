@@ -31,19 +31,43 @@ adb shell input keyevent 4; sleep 2
 # كل شاشة: أرقام بس (RTL مش مقيس هنا — بيتقاس على الدرج)
 # ملاحظة: أي شاشة مش بتتفتح = FAIL، مش SKIP. الفحص اللي بيعدّي وهو مش شايف حاجة أسوأ من مفيش فحص.
 for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "المهام" "التذكيرات" "التقويم" "البحث" "التركيز" "المراجعة" "التصنيفات" "الإحصاءات" "الأرشيف" "الخزنة المشفرة"; do
-  # نرجّع التطبيق للمقدمة بدل زرار الرجوع (الرجوع من الرئيسية بيقفل التطبيق)
-  adb shell am start -n "$ACT" > /dev/null 2>&1; sleep 2
+  # حالة نظيفة قبل كل شاشة: force-stop + start (am start لوحده مش بيرجّع الشاشة للرئيسية)
+  adb shell am force-stop $PKG > /dev/null 2>&1
+  adb shell am start -W -n "$ACT" > /dev/null 2>&1
+  sleep 4
+  for i in 1 2 3; do tap_desc "aui-$TAG-cur.xml" "تخطي"; sleep 1; done
   dump "aui-$TAG-cur.xml"
   tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 3
   dump "aui-$TAG-drawer2.xml"
-  if ! grep -q "الرئيسية" "aui-$TAG-drawer2.xml"; then fail "DRAWER_NOT_OPEN_FOR: $S"; continue; fi
+  if ! grep -q "الرئيسية" "aui-$TAG-drawer2.xml"; then
+    # فشل هيكلي: مش ٩ أعراض، عيب واحد — نبلّغ ونقفل
+    echo "  FAIL: DRAWER_NOT_OPEN_FOR: $S"
+    echo "STRUCTURAL_FAIL: الدرج مش بيفتح عند «$S» — الرن بيتوقف هنا"
+    echo "ARABIC_UI_FAIL ($TAG)"
+    exit 1
+  fi
   if ! tap_desc "aui-$TAG-drawer2.xml" "$S"; then fail "SCREEN_ENTRY_MISSING: $S"; adb shell input keyevent 4; continue; fi
   sleep 4
   SAFE=$(echo "$S" | tr ' |' '__')
   dump "aui-$TAG-$SAFE.xml"
+  # الدرج لازم يكون اتقفل بعد التنقل — لو لسه مفتوح الحالة اتلخبطت
+  if grep -q "التذكيرات" "aui-$TAG-$SAFE.xml" && grep -q "التقويم" "aui-$TAG-$SAFE.xml" && grep -q "البحث" "aui-$TAG-$SAFE.xml"; then
+    adb shell input keyevent 4; sleep 2
+    dump "aui-$TAG-$SAFE.xml"
+    if grep -q "التذكيرات" "aui-$TAG-$SAFE.xml" && grep -q "التقويم" "aui-$TAG-$SAFE.xml"; then
+      echo "  FAIL: DRAWER_STUCK_OPEN: $S"
+      echo "STRUCTURAL_FAIL: الدرج فضل مفتوح بعد «$S» — الرن بيتوقف هنا"
+      echo "ARABIC_UI_FAIL ($TAG)"
+      exit 1
+    fi
+  fi
   adb exec-out screencap -p > "aui-$TAG-$SAFE.png"
   # لازم الشاشة تكون هي المتوقعة فعلًا — مش بس «حاجة مفتوحة»
-  if grep -qF "$S" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: $S"; else fail "WRONG_SCREEN: $S"; fi
+  if [ "$S" = "الرئيسية" ]; then
+    if grep -qF "فكرة" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: الرئيسية (فكرة)"; else fail "WRONG_SCREEN: الرئيسية"; fi
+  else
+    if grep -qF "$S" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: $S"; else fail "WRONG_SCREEN: $S"; fi
+  fi
   if python3 arabic_ui.py "aui-$TAG-$SAFE.xml" "$W"; then echo "  SCREEN_OK: $S"; else fail "SCREEN_DIGITS: $S"; fi
 done
 

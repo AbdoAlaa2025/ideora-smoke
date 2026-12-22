@@ -35,15 +35,8 @@ if [ "$SCHED" -lt 1 ]; then echo "  FAIL: NO_WORK_SCHEDULED"; RC=1; fi
 RAN=$(grep -c "START: .*$PKG/androidx.work" jobs.txt 2>/dev/null || true)
 echo "  JOBS_STARTED=${RAN:-0}"
 
-echo "--- ٤) الشغل الدوري في قاعدة WorkManager ---"
-adb shell "run-as $PKG sqlite3 databases/androidx.work.workdb \"select worker_class_name, interval_duration, state from WorkSpec\"" > workspec.txt 2>/dev/null
-cat workspec.txt
-if grep -q "UpdateCheckWorker" workspec.txt; then
-  echo "  UPDATE_WORKER_REGISTERED"
-else
-  echo "  FAIL: UPDATE_WORKER_NOT_REGISTERED (إشعارات التحديث مش مجدولة)"; RC=1
-fi
-if grep -q "AutoBackupWorker" workspec.txt; then echo "  BACKUP_WORKER_REGISTERED"; else echo "  WARN: BACKUP_WORKER_NOT_REGISTERED"; fi
+echo "--- ٤) تصنيف الـjobs (تحديث / نسخة احتياطية) ---"
+python3 wm_jobs.py "$PKG" || RC=1
 
 echo "--- ٥) اللوج ---"
 adb logcat -d -t 500 | grep -iE "workmanager|alread|initial" | tail -5

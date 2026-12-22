@@ -29,18 +29,19 @@ python3 arabic_ui.py "aui-$TAG-drawer.xml" "$W" "الرئيسية,ملاحظات
 adb shell input keyevent 4; sleep 2
 
 # كل شاشة: أرقام بس (RTL مش مقيس هنا — بيتقاس على الدرج)
-for S in الرئيسية ملاحظات "صندوق الأفكار" المهام التذكيرات التقويم البحث التركيز المراجعة التصنيفات الإحصاءات الأرشيف "الخزنة المشفرة"; do
+# ملاحظة: أي شاشة مش بتتفتح = FAIL، مش SKIP. الفحص اللي بيعدّي وهو مش شايف حاجة أسوأ من مفيش فحص.
+for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "المهام" "التذكيرات" "التقويم" "البحث" "التركيز" "المراجعة" "التصنيفات" "الإحصاءات" "الأرشيف" "الخزنة المشفرة"; do
+  adb shell input keyevent 4; sleep 1
   dump "aui-$TAG-cur.xml"
-  tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 2
-  dump "aui-$TAG-cur.xml"
-  if ! tap_desc "aui-$TAG-cur.xml" "$S"; then echo "  SKIP: $S (مش موجود في الدرج)"; adb shell input keyevent 4; sleep 1; continue; fi
+  tap_desc "aui-$TAG-cur.xml" "القائمة"; sleep 3
+  dump "aui-$TAG-drawer2.xml"
+  if ! grep -q "الرئيسية" "aui-$TAG-drawer2.xml"; then fail "DRAWER_NOT_OPEN_FOR: $S"; continue; fi
+  if ! tap_desc "aui-$TAG-drawer2.xml" "$S"; then fail "SCREEN_ENTRY_MISSING: $S"; adb shell input keyevent 4; continue; fi
   sleep 4
   SAFE=$(echo "$S" | tr ' |' '__')
   dump "aui-$TAG-$SAFE.xml"
   adb exec-out screencap -p > "aui-$TAG-$SAFE.png"
   if python3 arabic_ui.py "aui-$TAG-$SAFE.xml" "$W"; then echo "  SCREEN_OK: $S"; else fail "SCREEN_DIGITS: $S"; fi
-  adb shell input keyevent 4; sleep 2
-  adb shell input keyevent 4; sleep 1
 done
 
 [ "$FAILED" = 0 ] && echo "ARABIC_UI_PASS ($TAG)" || echo "ARABIC_UI_FAIL ($TAG)"

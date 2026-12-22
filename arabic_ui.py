@@ -31,7 +31,9 @@ def main():
             if any(c in ARABIC for c in s):
                 checked += 1
                 x1, _, x2, _ = parse(n.get('bounds'))
-                if x2 < width * 0.5:
+                # بنقيس بس على العناصر العريضة (سطر بعرض الشاشة) — الأزرار الصغيرة
+                # ممكن تكون على الشمال بحق (زي «＋ جديد» جانب عنوان قسم)
+                if (x2 - x1) > width * 0.5 and x2 < width * 0.85:
                     bad_rtl.append('%s @%d..%d' % (s[:30], x1, x2))
     print('ARABIC_NODES=%d' % checked)
     if bad_digits:

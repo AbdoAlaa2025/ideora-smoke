@@ -10,6 +10,16 @@ fail() { echo "  FAIL: $1"; FAILED=1; }
 tap_desc() { local xy; xy=$(python3 taps.py "$1" "$2" 2>/dev/null); [ -n "$xy" ] && adb shell input tap $xy; }
 W=$(adb shell wm size | tr -d '\r' | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f1)
 
+# عنوان الشاشة المتوقّع ≠ اسم عنصر الدرج دايمًا (الفحص بيدوّر على العنوان مش على اسم العنصر)
+title_for() {
+  case "$1" in
+    "الرئيسية") echo "فكرة" ;;
+    "البحث") echo "ابحث في الملاحظات والمهام" ;;
+    "المراجعة") echo "مراجعة" ;;
+    *) echo "$1" ;;
+  esac
+}
+
 SCREENS="الرئيسية ملاحظات|صندوق الأفكار المهام التذكيرات التقويم البحث التركيز المراجعة التصنيفات الإحصاءات الأرشيف الخزنة المشفرة"
 
 echo "== ARABIC UI $TAG (width $W) =="
@@ -54,7 +64,7 @@ for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "الم
     adb shell input keyevent 4; sleep 2
     dump "aui-$TAG-$SAFE.xml"
     if grep -q "التذكيرات" "aui-$TAG-$SAFE.xml" && grep -q "التقويم" "aui-$TAG-$SAFE.xml"; then
-      echo "  FAIL: DRAWER_STUCK_OPEN: $S"
+      echo "  FAIL: DRAWER_STUCK_OPEN: $S (dump=aui-$TAG-$SAFE.xml و aui-$TAG-drawer2.xml)"
       echo "STRUCTURAL_FAIL: الدرج فضل مفتوح بعد «$S» — الرن بيتوقف هنا"
       echo "ARABIC_UI_FAIL ($TAG)"
       exit 1
@@ -62,11 +72,8 @@ for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "الم
   fi
   adb exec-out screencap -p > "aui-$TAG-$SAFE.png"
   # لازم الشاشة تكون هي المتوقعة فعلًا — مش بس «حاجة مفتوحة»
-  if [ "$S" = "الرئيسية" ]; then
-    if grep -qF "فكرة" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: الرئيسية (فكرة)"; else fail "WRONG_SCREEN: الرئيسية"; fi
-  else
-    if grep -qF "$S" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: $S"; else fail "WRONG_SCREEN: $S"; fi
-  fi
+  WANT=$(title_for "$S")
+  if grep -qF "$WANT" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: $S ($WANT)"; else fail "WRONG_SCREEN: $S (متوقع «$WANT» — dump=aui-$TAG-$SAFE.xml)"; fi
   if python3 arabic_ui.py "aui-$TAG-$SAFE.xml" "$W"; then echo "  SCREEN_OK: $S"; else fail "SCREEN_DIGITS: $S"; fi
 done
 

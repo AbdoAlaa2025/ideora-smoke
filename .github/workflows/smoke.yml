@@ -94,3 +94,42 @@ jobs:
           path: |
             arabic-hd.png
             arabic-eco.png
+
+  deeplink:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Deeplink into ads app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            curl -sL -o ads.apk https://github.com/AbdoAlaa2025/aladdin-ads-releases/releases/download/v0.3.5-vc17/aladdin-ads-0.3.5-vc17.apk
+            adb install -r ads.apk
+            adb shell am force-stop com.aladdinadv.wirdads
+            adb shell am start -a android.intent.action.VIEW -d "aladdinads://customer?id=201012345678&name=Test&source=ideora&noteId=abc123"
+            sleep 8
+            adb shell dumpsys activity activities | grep -E "ResumedActivity" | head -3
+            adb shell dumpsys window | grep -m1 mCurrentFocus
+            adb shell pidof com.aladdinadv.wirdads && echo ADS_APP_RUNNING
+            adb exec-out screencap -p > deeplink.png
+            adb logcat -d | grep -iE "aladdinads|deeplink|link" | tail -15
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deeplink
+          path: deeplink.png

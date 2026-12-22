@@ -242,12 +242,6 @@ jobs:
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
             adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner || true
-            echo "== files in app filesDir =="
-            adb shell run-as com.aladdinadv.ideora.debug ls files
-            for f in $(adb shell run-as com.aladdinadv.ideora.debug ls files | tr -d '\r'); do
-              adb exec-out run-as com.aladdinadv.ideora.debug cat "files/$f" > "$f" 2>/dev/null || true
-            done
-            for f in search-*; do echo "--- $f"; cat "$f"; done
 
       - name: Upload results
         if: always()

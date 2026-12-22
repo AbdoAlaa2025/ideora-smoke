@@ -78,13 +78,15 @@ jobs:
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
             adb shell am instrument -w -e class com.aladdinadv.ideora.ArabicTitleUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
-            adb exec-out run-as com.aladdinadv.ideora.debug cat files/arabic-long-title.png > arabic-hd.png || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/arabic-long-title.png > arabic-hd.png
+            [ -s arabic-hd.png ] || { echo "HARNESS_FAILED: صورة العنوان العربي (hd) مش موجودة على الجهاز"; exit 1; }
             adb shell pm clear com.aladdinadv.ideora.debug
             adb shell wm size 720x1600
             adb shell wm density 320
             adb shell am instrument -w -e class com.aladdinadv.ideora.ArabicTitleUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
-            adb exec-out run-as com.aladdinadv.ideora.debug cat files/arabic-long-title.png > arabic-eco.png || true
-            ls -la arabic-*.png || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/arabic-long-title.png > arabic-eco.png
+            [ -s arabic-eco.png ] || { echo "HARNESS_FAILED: صورة العنوان العربي (eco) مش موجودة على الجهاز"; exit 1; }
+            ls -la arabic-*.png
 
       - name: Upload screenshots
         if: always()

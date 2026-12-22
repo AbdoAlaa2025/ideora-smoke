@@ -16,7 +16,7 @@ cat instr.txt
 
 echo "===== DIAGNOSTICS ====="
 MISSING=""
-for f in search-save search-back search-notitle search-save-back search-early search-nomatch; do
+for f in search-save search-back search-notitle search-save-back search-early search-nomatch search-perf500; do
   echo "--- $f ---"
   OUT=$(adb shell run-as "$PKG" cat "files/$f.txt" 2>/dev/null | tr -d '\r')
   if [ -z "$OUT" ]; then
@@ -69,6 +69,8 @@ need_key search-early "INDEX_AT_TYPE="
 need_key search-early "FOUND="
 need_key search-nomatch "CASE=nomatch"
 need_key search-nomatch "ANY_NOTE_SHOWN="
+need_key search-perf500 "CASE=perf500"
+need_key search-perf500 "MAX_MS="
 
 if [ -n "$MISSING" ]; then
   echo "RESULT: HARNESS_FAILED ($MISSING)"

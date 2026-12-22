@@ -249,3 +249,60 @@ jobs:
         with:
           name: search-perf
           path: search-*
+
+  update_dialog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get the APKs
+        run: gh release download smoke --repo "${{ github.repository }}" --pattern '*.apk' --dir . --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Update dialog on a real device (old APK vs new feed)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: |
+            set -u
+            adb install -r ideora-smoke-old.apk || { echo "HARNESS_FAILED: تركيب النسخة القديمة فشل"; exit 1; }
+            adb shell pm clear com.aladdinadv.ideora.debug > /dev/null 2>&1
+            adb shell am start -W -n com.aladdinadv.ideora.debug/com.aladdinadv.ideora.MainActivity > /dev/null 2>&1
+            SEEN=0
+            for i in 1 2 3 4 5 6; do
+              sleep 5
+              adb shell uiautomator dump /sdcard/ud.xml > /dev/null 2>&1
+              adb shell cat /sdcard/ud.xml > ui-dialog.xml 2>/dev/null
+              if grep -q "text=\"تحديث متاح" ui-dialog.xml 2>/dev/null; then SEEN=1; break; fi
+            done
+            adb exec-out screencap -p > update-dialog.png
+            grep -q "<hierarchy" ui-dialog.xml || { echo "HARNESS_FAILED: الـdump فاضي/مكسور"; exit 1; }
+            echo "--- نص الشاشة (الحقيقي) ---"
+            python3 -c "import re;s=open('ui-dialog.xml',encoding='utf-8').read();[print('TEXT:',t) for t in re.findall(r'text=\"([^\"]+)\"',s)]"
+            if [ "$SEEN" != 1 ]; then
+              echo "FAIL: UPDATE_DIALOG_NOT_SHOWN (النسخة القديمة ما طلعتش ديالوج تحديث والفيد على 92)"
+              exit 1
+            fi
+            echo "UPDATE_DIALOG_SHOWN"
+            bash update_dialog.sh ui-dialog.xml
+
+      - name: Upload dialog screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: update-dialog
+          path: |
+            update-dialog.png
+            ui-dialog.xml

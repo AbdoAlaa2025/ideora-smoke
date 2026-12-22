@@ -244,6 +244,8 @@ jobs:
             adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
             adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-save.txt > search-perf-save.txt || true
             adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-back.txt > search-perf-back.txt || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-save-tree.txt > search-perf-save-tree.txt || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-back-tree.txt > search-perf-back-tree.txt || true
             cat search-perf-save.txt search-perf-back.txt || true
 
       - name: Upload result
@@ -254,3 +256,5 @@ jobs:
           path: |
             search-perf-save.txt
             search-perf-back.txt
+            search-perf-save-tree.txt
+            search-perf-back-tree.txt

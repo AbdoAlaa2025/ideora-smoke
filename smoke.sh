@@ -7,7 +7,12 @@ PKG=com.aladdinadv.ideora.debug
 ACT=$PKG/com.aladdinadv.ideora.MainActivity
 FAILED=0
 
-dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > "$1" 2>/dev/null || true; }
+dump() { adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true; adb shell cat /sdcard/ui.xml > "$1" 2>/dev/null || true
+  # الأداة نفسها لو وقعت (FATAL في uiautomator) مينفعش تتحسب فشل تطبيق
+  if [ ! -s "$1" ] || ! grep -q "<hierarchy" "$1" 2>/dev/null; then
+    echo "HARNESS_FAILED (uiautomator dump رجع فاضي/مكسور: $1)"; exit 2
+  fi
+}
 tap_any() {
   local f="$1"; shift
   for t in "$@"; do

@@ -42,8 +42,14 @@ for S in "الرئيسية" "ملاحظات" "صندوق الأفكار" "الم
   SAFE=$(echo "$S" | tr ' |' '__')
   dump "aui-$TAG-$SAFE.xml"
   adb exec-out screencap -p > "aui-$TAG-$SAFE.png"
+  # لازم الشاشة تكون هي المتوقعة فعلًا — مش بس «حاجة مفتوحة»
+  if grep -qF "$S" "aui-$TAG-$SAFE.xml"; then echo "  TITLE_OK: $S"; else fail "WRONG_SCREEN: $S"; fi
   if python3 arabic_ui.py "aui-$TAG-$SAFE.xml" "$W"; then echo "  SCREEN_OK: $S"; else fail "SCREEN_DIGITS: $S"; fi
 done
+
+# حارس اللقطات المتطابقة: لو لقطتين بنفس البصمة، الرن كله فاشل (الشاشة مش بتتغيّر)
+DUPS=$(md5sum aui-$TAG-*.png 2>/dev/null | awk '{print $1}' | sort | uniq -d | wc -l)
+if [ "$DUPS" != "0" ]; then fail "DUPLICATE_SCREENSHOTS ($DUPS)"; fi
 
 [ "$FAILED" = 0 ] && echo "ARABIC_UI_PASS ($TAG)" || echo "ARABIC_UI_FAIL ($TAG)"
 exit $FAILED

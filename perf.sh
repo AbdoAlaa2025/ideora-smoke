@@ -18,7 +18,8 @@ for i in 1 2 3; do
   OUT=$(adb shell am start -W -n "$ACT" | tr -d '\r')
   T=$(echo "$OUT" | awk '/TotalTime:/ {print $2}')
   [ -n "$T" ] && COLD="$COLD $T"
-  echo "  cold run $i: TotalTime=${T}ms"
+  DISP=$(adb logcat -d -s ActivityTaskManager | grep -m1 "Displayed com.aladdinadv.ideora" | sed 's/.*+//;s/ms.*//')
+  echo "  cold run $i: TotalTime=${T}ms Displayed=${DISP:-?}ms"
   sleep 1
 done
 [ -n "$COLD" ] && echo "  COLD_START_MEDIAN=$(median $COLD)ms"

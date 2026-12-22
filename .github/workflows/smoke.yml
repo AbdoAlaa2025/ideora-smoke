@@ -242,12 +242,15 @@ jobs:
             adb install -r ideora-smoke.apk
             adb install -r ideora-smoke-test.apk
             adb shell am instrument -w -e class com.aladdinadv.ideora.SearchArabicUiTest com.aladdinadv.ideora.debug.test/androidx.test.runner.AndroidJUnitRunner
-            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf.txt > search-perf.txt || true
-            cat search-perf.txt || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-save.txt > search-perf-save.txt || true
+            adb exec-out run-as com.aladdinadv.ideora.debug cat files/search-perf-back.txt > search-perf-back.txt || true
+            cat search-perf-save.txt search-perf-back.txt || true
 
       - name: Upload result
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: search-perf
-          path: search-perf.txt
+          path: |
+            search-perf-save.txt
+            search-perf-back.txt

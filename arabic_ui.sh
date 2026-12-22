@@ -26,8 +26,19 @@ dump "aui-$TAG-1-drawer.xml"
 adb exec-out screencap -p > "aui-$TAG-1-drawer.png"
 python3 arabic_ui.py "aui-$TAG-1-drawer.xml" "$W" && echo "  DRAWER_UI_OK" || fail "DRAWER_UI_BAD"
 
-# الإعدادات (لو ظاهرة في الدرج)
-if tap_desc "aui-$TAG-1-drawer.xml" "الإعدادات"; then
+# البحث (من الدرج)
+if tap_desc "aui-$TAG-1-drawer.xml" "البحث"; then
+  sleep 4
+  dump "aui-$TAG-3-search.xml"
+  adb exec-out screencap -p > "aui-$TAG-3-search.png"
+  python3 arabic_ui.py "aui-$TAG-3-search.xml" "$W" && echo "  SEARCH_UI_OK" || fail "SEARCH_UI_BAD"
+  adb shell input keyevent 4; sleep 2
+else
+  fail "SEARCH_ENTRY_NOT_FOUND"
+fi
+
+# الإعدادات (من «كل الأدوات» في الرئيسية لو موجود)
+if tap_desc "aui-$TAG-0.xml" "كل الأدوات"; then
   sleep 4
   dump "aui-$TAG-2-settings.xml"
   adb exec-out screencap -p > "aui-$TAG-2-settings.png"

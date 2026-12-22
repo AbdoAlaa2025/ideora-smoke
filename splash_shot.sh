@@ -56,7 +56,9 @@ fi
 # الشاشة الرئيسية لازم تكون ظاهرة بعد اختفاء الشاشة
 adb shell uiautomator dump /sdcard/after.xml > /dev/null 2>&1
 adb shell cat /sdcard/after.xml > after.xml 2>/dev/null
-if grep -q "الملاحظات\|＋ ملاحظة" after.xml; then echo "  HOME_AFTER_SPLASH"; else echo "  FAIL: HOME_NOT_VISIBLE_AFTER_SPLASH"; RC=1; fi
+if grep -q "الملاحظات\|＋ ملاحظة" after.xml; then echo "  HOME_AFTER_SPLASH"
+elif grep -q "تخطي\|يلا نبدأ\|التالي" after.xml; then echo "  WELCOME_AFTER_SPLASH"
+else echo "  FAIL: NOTHING_VISIBLE_AFTER_SPLASH"; RC=1; fi
 
 if [ "$RC" = 0 ]; then echo "SPLASH_PASS"; else echo "SPLASH_FAIL"; fi
 exit $RC

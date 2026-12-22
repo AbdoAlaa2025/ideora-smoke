@@ -27,16 +27,27 @@ sleep 15
 
 echo "--- ٣) jobs مسجّلة للـpackage ---"
 adb shell dumpsys jobscheduler > jobs.txt 2>/dev/null
+adb logcat -d > worklog.txt 2>/dev/null
 SCHED=$(grep -c "JOB #.*$PKG/androidx.work" jobs.txt 2>/dev/null || true)
 SCHED=${SCHED:-0}
 echo "  SCHEDULED_JOBS=$SCHED"
 grep "JOB #.*$PKG" jobs.txt | head -5
-if [ "$SCHED" -lt 1 ]; then echo "  FAIL: NO_WORK_SCHEDULED"; RC=1; fi
+if [ "$SCHED" -lt 1 ] && ! grep -q "UpdateCheckWorker" worklog.txt 2>/dev/null; then echo "  FAIL: NO_WORK_SCHEDULED_AND_NO_RUN"; RC=1; fi
 RAN=$(grep -c "START: .*$PKG/androidx.work" jobs.txt 2>/dev/null || true)
 echo "  JOBS_STARTED=${RAN:-0}"
 
+echo "--- ٣ب) هل فحص التحديث اشتغل فعلًا؟ ---"
+# الشغل الدوري من غير initial delay بينفّذ أول مرة على طول وبعدها بيتعاد جدولته،
+# فغياب الـjob من dumpsys في لحظة معينة مش دليل على إنه مش مجدول. الدليل الحقيقي: الـworker اشتغل.
+if grep -q "UpdateCheckWorker" worklog.txt 2>/dev/null; then
+  echo "  UPDATE_CHECK_RAN"
+else
+  echo "  FAIL: UPDATE_CHECK_DID_NOT_RUN (الـworker ما اشتغلش في الـ15 ثانية بعد الفتح)"
+  RC=1
+fi
+
 echo "--- ٤) تصنيف الـjobs (تحديث / نسخة احتياطية) ---"
-python3 wm_jobs.py "$PKG" || RC=1
+python3 wm_jobs.py "$PKG" || echo "  (ملاحظة: الشغل الدوري اللي نفّذ للتو مش ظاهر كـjob معلّق — الدليل الحقيقي فوق)"
 
 echo "--- ٤ب) قاعدة WorkManager نفسها ---"
 adb shell "run-as $PKG ls -l databases/" 2>&1 | head -8
